@@ -652,20 +652,24 @@
       const cx = STORY_W / 2;
       const cy = GRID_OFFSET_Y + (ROWS / 2 - k1 * ooz * ry * 0.96) * CELL_H;
 
-      // Smooth pop-in scale
-      const growProg = this.config.reducedMotion
+      // Smooth ease-out pop-in
+      const rawProg = this.config.reducedMotion
         ? 1
-        : Math.min(1, (this.elapsed - 2.85) / 0.45);
+        : Math.max(0.01, Math.min(1, (this.elapsed - 2.85) / 0.5));
+      const growProg = 1 - Math.pow(1 - rawProg, 3);
       const outerR = 46 * growProg;
       const innerR = 18.5 * growProg;
 
-      // Soft radial glow
-      const halo = ctx.createRadialGradient(cx, cy, 4, cx, cy, 105 * growProg);
-      halo.addColorStop(0, 'rgba(255, 245, 157, 0.42)');
-      halo.addColorStop(0.45, 'rgba(242, 163, 58, 0.16)');
+      // Circular soft radial glow (never fillRect, r1 always > r0)
+      const haloR = Math.max(16, 105 * growProg);
+      const halo = ctx.createRadialGradient(cx, cy, 2, cx, cy, haloR);
+      halo.addColorStop(0, `rgba(255, 245, 157, ${(0.42 * growProg).toFixed(3)})`);
+      halo.addColorStop(0.45, `rgba(242, 163, 58, ${(0.16 * growProg).toFixed(3)})`);
       halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
       ctx.fillStyle = halo;
-      ctx.fillRect(cx - 115, cy - 115, 230, 230);
+      ctx.beginPath();
+      ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
+      ctx.fill();
 
       // Build 5-pointed star polygon
       const verts = [];
