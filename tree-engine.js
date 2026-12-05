@@ -549,45 +549,30 @@
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.font = `700 ${fontSize}px "Cascadia Mono", Consolas, monospace`;
-      ctx.textAlign = 'left';
+      ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      const bracketL = '[ ';
-      const bracketR = ' ]';
-      const fullText = `${bracketL}${item.label}${bracketR}`;
-      const textW = ctx.measureText(fullText).width;
-      const padX = Math.round(14 * scale);
+      const textW = ctx.measureText(item.label).width;
+      const padX = Math.round(22 * scale);
       const pillW = textW + padX * 2;
-      const pillH = Math.round(42 * scale);
+      const pillH = Math.round(44 * scale);
       const left = item.x - pillW / 2;
       const top = item.y - pillH / 2;
 
-      // Theme-synchronized dark backing with normal crisp border
+      // Theme-synchronized dark backing with smooth rounded pill border
       const bgTint = this.config.theme === 'arctic'
         ? (isFront ? 'rgba(8, 19, 24, 0.88)' : 'rgba(8, 19, 24, 0.42)')
         : (isFront ? 'rgba(14, 12, 10, 0.88)' : 'rgba(14, 12, 10, 0.42)');
       ctx.fillStyle = bgTint;
-      roundRect(ctx, left, top, pillW, pillH, Math.round(10 * scale));
+      roundRect(ctx, left, top, pillW, pillH, pillH / 2);
       ctx.fill();
 
       ctx.strokeStyle = isFront ? item.color : pal.foliageLit;
-      ctx.lineWidth = isFront ? 1.5 : 1;
+      ctx.lineWidth = isFront ? 1.6 : 1;
       ctx.stroke();
 
-      // ASCII brackets in accent color + name in crisp theme title ink
-      const bWidth = ctx.measureText(bracketL).width;
-      const lWidth = ctx.measureText(item.label).width;
-      const textX = left + padX;
-      const textY = item.y + 1;
-
-      ctx.fillStyle = item.color;
-      ctx.fillText(bracketL, textX, textY);
-
       ctx.fillStyle = pal.titleTop;
-      ctx.fillText(item.label, textX + bWidth, textY);
-
-      ctx.fillStyle = item.color;
-      ctx.fillText(bracketR, textX + bWidth + lWidth, textY);
+      ctx.fillText(item.label, item.x, item.y + 1);
       ctx.restore();
     }
 
