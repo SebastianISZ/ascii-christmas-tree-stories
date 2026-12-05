@@ -501,10 +501,33 @@
       const front = [];
       const count = names.length;
 
+      // For <= 10 names, all orbit continuously together.
+      // For > 10 names, use a smooth 3D helical carousel so every name gets a clean pass without overlap.
+      const useCarousel = count > 10;
+      const passDur = 4.6;
+      const stagger = 0.62;
+      const totalCycle = count * stagger;
+      const speed = Math.max(0.2, this.config.rotationSpeed);
+
       for (let i = 0; i < count; i++) {
         const label = names[i].length > 26 ? names[i].slice(0, 25) + '...' : names[i];
-        const phi = -this.angle * 0.9 + (i / count) * Math.PI * 2;
-        const yWorld = -0.56 + (i % 3) * 0.34 + Math.sin(this.elapsed * 1.5 + i) * 0.035;
+        let phi;
+        let fadeAlpha = 1;
+
+        if (!useCarousel) {
+          phi = -this.angle * 0.9 + (i / count) * Math.PI * 2;
+        } else {
+          const cycleT = ((this.elapsed * speed - i * stagger) % totalCycle + totalCycle) % totalCycle;
+          if (cycleT > passDur) continue;
+          const u = cycleT / passDur; // 0 -> 1 across visible pass
+          // Orbit from back-right (+0.45pi) across the front (-0.5pi) to back-left (-1.45pi)
+          phi = 0.45 * Math.PI - u * 1.9 * Math.PI;
+          // Smooth fade in/out at the ends of the pass
+          fadeAlpha = Math.min(1, u * 4.5) * Math.min(1, (1 - u) * 4.5);
+          if (fadeAlpha <= 0.03) continue;
+        }
+
+        const yWorld = -0.62 + (i % 4) * 0.28 + Math.sin(this.elapsed * 1.5 + i) * 0.03;
         const tApprox = Math.max(0.15, Math.min(0.98, (0.90 - yWorld) / 1.74));
         const orbitR = treeEnvelope(tApprox) + 0.36;
 
@@ -525,6 +548,7 @@
           y: screenY,
           tz,
           depthNorm,
+          fadeAlpha,
           color: pal.ornaments[i % pal.ornaments.length]
         };
 
@@ -543,7 +567,8 @@
     drawOrbitName(ctx, item, isFront) {
       const pal = this.getActivePalette();
       const scale = 0.72 + item.depthNorm * 0.40;
-      const alpha = isFront ? 0.96 : 0.28 + item.depthNorm * 0.22;
+      const baseAlpha = isFront ? 0.96 : 0.28 + item.depthNorm * 0.22;
+      const alpha = baseAlpha * (item.fadeAlpha !== undefined ? item.fadeAlpha : 1);
       const fontSize = Math.round(24 * scale);
 
       ctx.save();

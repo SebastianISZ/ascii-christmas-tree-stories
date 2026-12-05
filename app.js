@@ -3,7 +3,6 @@
 
   const SAMPLE_NAMES = ['@sofia', '@mateo', '@valentina', '@lucas'];
   const SWATCH_COLORS = ['#FF5252', '#FFD740', '#5CC8D6', '#B39DDB', '#FF8A65'];
-  const MAX_NAMES = 16;
   const DICT = window.I18N_DICT || {};
 
   const canvas = document.getElementById('story-canvas');
@@ -195,27 +194,36 @@
 
   nameForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    const raw = nameInput.value.trim();
-    if (!raw) {
+    const rawInput = nameInput.value.trim();
+    if (!rawInput) {
       nameError.textContent = t('errEmptyName');
       nameError.hidden = false;
       nameInput.focus();
       return;
     }
-    if (names.length >= MAX_NAMES) {
-      nameError.textContent = t('errMaxNames');
-      nameError.hidden = false;
-      nameInput.focus();
-      return;
+
+    const entries = rawInput.split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean);
+    let added = 0;
+    let hadDuplicate = false;
+
+    for (const raw of entries) {
+      const clipped = raw.slice(0, 40);
+      if (names.some((n) => n.toLowerCase() === clipped.toLowerCase())) {
+        hadDuplicate = true;
+        continue;
+      }
+      names.push(clipped);
+      added += 1;
     }
-    if (names.some((n) => n.toLowerCase() === raw.toLowerCase())) {
+
+    if (added === 0 && hadDuplicate) {
       nameError.textContent = t('errDuplicateName');
       nameError.hidden = false;
       nameInput.focus();
       return;
     }
+
     nameError.hidden = true;
-    names.push(raw);
     nameInput.value = '';
     renderNamesList();
     nameInput.focus();
