@@ -541,9 +541,10 @@
     }
 
     drawOrbitName(ctx, item, isFront) {
-      const scale = 0.72 + item.depthNorm * 0.42;
-      const alpha = isFront ? 0.98 : 0.26 + item.depthNorm * 0.24;
-      const fontSize = Math.round(25 * scale);
+      const pal = this.getActivePalette();
+      const scale = 0.72 + item.depthNorm * 0.40;
+      const alpha = isFront ? 0.96 : 0.28 + item.depthNorm * 0.22;
+      const fontSize = Math.round(24 * scale);
 
       ctx.save();
       ctx.globalAlpha = alpha;
@@ -551,67 +552,42 @@
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
 
-      const textW = ctx.measureText(item.label).width;
-      const orbR = Math.round(7.5 * scale);
-      const padLeft = Math.round(16 * scale);
-      const padRight = Math.round(20 * scale);
-      const dotGap = Math.round(12 * scale);
-      const pillW = padLeft + orbR * 2 + dotGap + textW + padRight;
-      const pillH = Math.round(46 * scale);
+      const bracketL = '[ ';
+      const bracketR = ' ]';
+      const fullText = `${bracketL}${item.label}${bracketR}`;
+      const textW = ctx.measureText(fullText).width;
+      const padX = Math.round(14 * scale);
+      const pillW = textW + padX * 2;
+      const pillH = Math.round(42 * scale);
       const left = item.x - pillW / 2;
       const top = item.y - pillH / 2;
 
-      // Frosted dark tag with subtle glowing accent edge
-      ctx.fillStyle = isFront ? 'rgba(12, 10, 9, 0.86)' : 'rgba(12, 10, 9, 0.40)';
-      roundRect(ctx, left, top, pillW, pillH, pillH / 2);
+      // Theme-synchronized dark backing with normal crisp border
+      const bgTint = this.config.theme === 'arctic'
+        ? (isFront ? 'rgba(8, 19, 24, 0.88)' : 'rgba(8, 19, 24, 0.42)')
+        : (isFront ? 'rgba(14, 12, 10, 0.88)' : 'rgba(14, 12, 10, 0.42)');
+      ctx.fillStyle = bgTint;
+      roundRect(ctx, left, top, pillW, pillH, Math.round(10 * scale));
       ctx.fill();
 
-      if (isFront) {
-        ctx.strokeStyle = item.color;
-        ctx.lineWidth = 1.6;
-        ctx.shadowColor = item.color;
-        ctx.shadowBlur = 10;
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-      }
+      ctx.strokeStyle = isFront ? item.color : pal.foliageLit;
+      ctx.lineWidth = isFront ? 1.5 : 1;
+      ctx.stroke();
 
-      // Mini 3D-shaded bauble orb on the left of the name
-      const ox = left + padLeft + orbR;
-      const oy = item.y;
-      const orbGrad = ctx.createRadialGradient(
-        ox - orbR * 0.3,
-        oy - orbR * 0.3,
-        orbR * 0.1,
-        ox,
-        oy,
-        orbR
-      );
-      orbGrad.addColorStop(0, '#FFFFFF');
-      orbGrad.addColorStop(0.32, item.color);
-      orbGrad.addColorStop(1, '#140E0C');
+      // ASCII brackets in accent color + name in crisp theme title ink
+      const bWidth = ctx.measureText(bracketL).width;
+      const lWidth = ctx.measureText(item.label).width;
+      const textX = left + padX;
+      const textY = item.y + 1;
 
-      ctx.fillStyle = orbGrad;
-      if (isFront) {
-        ctx.shadowColor = item.color;
-        ctx.shadowBlur = 8;
-      }
-      ctx.beginPath();
-      ctx.arc(ox, oy, orbR, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillStyle = item.color;
+      ctx.fillText(bracketL, textX, textY);
 
-      // Trailing sparkle in orbit wake
-      if (isFront && !this.config.reducedMotion) {
-        ctx.shadowBlur = 6;
-        ctx.fillStyle = item.color;
-        ctx.font = `700 ${Math.round(16 * scale)}px "Cascadia Mono", Consolas, monospace`;
-        ctx.fillText('*', left - Math.round(14 * scale), oy - Math.round(4 * scale));
-      }
+      ctx.fillStyle = pal.titleTop;
+      ctx.fillText(item.label, textX + bWidth, textY);
 
-      // Crisp name / @handle text
-      ctx.shadowBlur = 0;
-      ctx.font = `700 ${fontSize}px "Cascadia Mono", Consolas, monospace`;
-      ctx.fillStyle = '#F3EDE4';
-      ctx.fillText(item.label, left + padLeft + orbR * 2 + dotGap, oy + 1);
+      ctx.fillStyle = item.color;
+      ctx.fillText(bracketR, textX + bWidth + lWidth, textY);
       ctx.restore();
     }
 
