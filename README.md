@@ -1,10 +1,13 @@
 # ASCII Christmas Tree Story Studio
 
-![Resolution](https://img.shields.io/badge/Instagram_Stories-1080x1920_(9%3A16)-F2A33A?style=for-the-badge)
+[![Live Demo](https://img.shields.io/badge/Demo_Online-GitHub_Pages-F2A33A?style=for-the-badge)](https://sebastianisz.github.io/ascii-christmas-tree-stories/)
+![Resolution](https://img.shields.io/badge/Instagram_Stories-1080x1920_(9%3A16)-8FCB7A?style=for-the-badge)
 ![Frame Rate](https://img.shields.io/badge/Canvas-60_FPS-8FCB7A?style=for-the-badge)
 ![Languages](https://img.shields.io/badge/i18n-ES%20%7C%20EN%20%7C%20PT%20%7C%20ZH%20%7C%20FR-5CC8D6?style=for-the-badge)
 ![Accessibility](https://img.shields.io/badge/WCAG_2.2-AA-F3EDE4?style=for-the-badge)
 ![License](https://img.shields.io/badge/License-MIT-B5AA9B?style=for-the-badge)
+
+**Abrir ahora / Live App:** https://sebastianisz.github.io/ascii-christmas-tree-stories/
 
 **Idiomas / Languages:** [Español](#español) | [English](#english) | [Português](#português) | [中文](#中文) | [Français](#français)
 
