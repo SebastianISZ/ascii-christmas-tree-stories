@@ -27,9 +27,13 @@
 
   const THEMES = {
     classic: {
-      foliage: ['#1B5E20', '#2E7D32', '#388E3C', '#43A047', '#66BB6A'],
+      foliageShadow: '#0D3B16',
+      foliageMid: '#1E6B2E',
+      foliageLit: '#43A047',
+      foliageBright: '#66BB6A',
       tip: '#E8F5E9',
-      garland: ['#FFD54F', '#FFF8E1'],
+      garlandWire: '#D98A2B',
+      garlandBulb: '#FFF59D',
       starMain: '#FFD54F',
       starAccent: '#F2A33A',
       titleTop: '#F3EDE4',
@@ -39,9 +43,13 @@
       ornaments: ['#FF5252', '#FFD740', '#5CC8D6', '#B39DDB', '#FF8A65']
     },
     gold: {
-      foliage: ['#163828', '#1F4D37', '#2B6648', '#3A7D58', '#529970'],
+      foliageShadow: '#0D291C',
+      foliageMid: '#1C4A35',
+      foliageLit: '#2E7050',
+      foliageBright: '#4F9470',
       tip: '#FFF8E1',
-      garland: ['#FFE082', '#FFFFFF'],
+      garlandWire: '#F2A33A',
+      garlandBulb: '#FFFFFF',
       starMain: '#FFF59D',
       starAccent: '#FFD54F',
       titleTop: '#FFF8E1',
@@ -51,9 +59,13 @@
       ornaments: ['#FFD54F', '#FFF8E1', '#F2A33A', '#FFE082', '#FFB74D']
     },
     arctic: {
-      foliage: ['#0F3D4C', '#155263', '#1D6B7E', '#2A869B', '#4BA3B7'],
+      foliageShadow: '#0A2833',
+      foliageMid: '#144B5C',
+      foliageLit: '#22758C',
+      foliageBright: '#4BA3B7',
       tip: '#FFFFFF',
-      garland: ['#E0F7FA', '#B2EBF2'],
+      garlandWire: '#80DEEA',
+      garlandBulb: '#FFFFFF',
       starMain: '#E0F7FA',
       starAccent: '#5CC8D6',
       titleTop: '#FFFFFF',
@@ -65,11 +77,11 @@
   };
 
   const GIFT_PALETTES = [
-    { box: '#C62828', ribbon: '#FFD54F' },
-    { box: '#00838F', ribbon: '#F3EDE4' },
-    { box: '#EF6C00', ribbon: '#FFF8E1' },
-    { box: '#6A1B9A', ribbon: '#FFD54F' },
-    { box: '#2E7D32', ribbon: '#FF8A80' }
+    { front: '#D32F2F', side: '#8E0000', top: '#EF5350', ribbon: '#FFD54F' },
+    { front: '#00838F', side: '#004D57', top: '#26C6DA', ribbon: '#FFF8E1' },
+    { front: '#EF6C00', side: '#9C4200', top: '#FFA726', ribbon: '#FFF8E1' },
+    { front: '#7B1FA2', side: '#4A0072', top: '#AB47BC', ribbon: '#FFD54F' },
+    { front: '#2E7D32', side: '#104D14', top: '#66BB6A', ribbon: '#FF8A80' }
   ];
 
   const BITMAP_FONT = {
@@ -161,6 +173,7 @@
       this.glowBuffer = new Uint8Array(COLS * ROWS);
 
       this.points = [];
+      this.baubles = [];
       this.snowParticles = [];
       this.skyStars = [];
 
@@ -250,132 +263,120 @@
         });
       }
 
-      // 3. Foliage branches
+      // 3. Volumetric foliage branches with depth & tier shading
       const foliageChars = ['#', '*', '+', ':', ';', '^'];
-      for (let i = 0; i < 3800; i++) {
-        const t = Math.pow(rng(), 0.75);
+      for (let i = 0; i < 4600; i++) {
+        const t = Math.pow(rng(), 0.78);
         const y = 0.90 - t * 1.74;
         const env = treeEnvelope(t);
-        const r = env * (0.76 + 0.26 * rng());
+        const depthFactor = 0.72 + 0.30 * rng();
+        const r = env * depthFactor;
         const phi = rng() * Math.PI * 2;
-        const isTip = r > env * 0.96 && rng() > 0.68;
+        const isTip = depthFactor > 0.97 && rng() > 0.65;
+        const tierPhase = Math.sin(t * Math.PI * 11);
+        let col = pal.foliageMid;
+        if (isTip) {
+          col = pal.tip;
+        } else if (depthFactor < 0.82) {
+          col = pal.foliageShadow;
+        } else if (tierPhase > 0.35 && depthFactor > 0.9) {
+          col = pal.foliageBright;
+        } else if (depthFactor > 0.88) {
+          col = pal.foliageLit;
+        }
         pts.push({
           x: Math.cos(phi) * r,
           y,
           z: Math.sin(phi) * r,
           ch: isTip ? '*' : foliageChars[Math.floor(rng() * foliageChars.length)],
-          color: isTip ? pal.tip : pal.foliage[Math.floor(rng() * pal.foliage.length)],
+          color: col,
           growAt: (1 - t) * 2.6 + rng() * 0.25,
           kind: 'foliage',
           glow: 0
         });
       }
 
-      // 4. Garland spiral
-      const garlandCount = 480;
-      const turns = 4.2;
+      // 4. Detailed spiral fairy-light garland (warm wire + twinkling bulbs)
+      const garlandCount = 720;
+      const turns = 4.5;
       for (let i = 0; i < garlandCount; i++) {
         const u = i / garlandCount;
-        const y = 0.84 - u * 1.62;
+        const y = 0.85 - u * 1.64;
         const phi = u * Math.PI * 2 * turns;
-        const droop = Math.sin(u * Math.PI * 2 * turns * 2) * 0.025;
-        const r = treeEnvelope(u) * 1.03;
+        const droop = Math.sin(u * Math.PI * 2 * turns * 2) * 0.028;
+        const r = treeEnvelope(u) * 1.045;
+        const isBulb = i % 9 === 0;
         pts.push({
           x: Math.cos(phi) * r,
           y: y - droop,
           z: Math.sin(phi) * r,
-          ch: i % 3 === 0 ? '*' : '~',
-          color: i % 4 === 0 ? pal.garland[1] : pal.garland[0],
+          ch: isBulb ? '*' : (i % 2 === 0 ? '~' : '+'),
+          color: isBulb ? pal.garlandBulb : pal.garlandWire,
           growAt: (1 - u) * 2.7 + 0.2,
-          kind: 'garland',
+          kind: isBulb ? 'garland-bulb' : 'garland',
+          phase: i * 0.4,
           glow: 1
         });
       }
 
-      // 5. Christmas Baubles ("Bolitas"): cap + body + specular highlight
+      // 5. Spherical 3D Christmas Baubles ("Bolitas")
+      this.baubles = [];
       const ornCount = Math.max(0, this.config.ornamentCount);
       const ornPalette = pal.ornaments;
       for (let i = 0; i < ornCount; i++) {
-        const t = 0.14 + 0.81 * ((i + 0.5) / Math.max(1, ornCount));
-        const y = 0.90 - t * 1.70 + (rng() - 0.5) * 0.035;
+        const t = 0.15 + 0.80 * ((i + 0.5) / Math.max(1, ornCount));
+        const y = 0.90 - t * 1.70 + (rng() - 0.5) * 0.03;
         const r = treeEnvelope(t) * 1.06;
         const phi = i * 2.39996 + rng() * 0.35;
-        const cx = Math.cos(phi) * r;
-        const cz = Math.sin(phi) * r;
-        const col = ornPalette[i % ornPalette.length];
-        const growAt = (1 - t) * 2.7 + 0.35;
-        const phase = rng() * Math.PI * 2;
-
-        pts.push({
-          x: cx,
-          y: y + 0.026,
-          z: cz,
-          ch: '^',
-          color: pal.starMain,
-          growAt,
-          kind: 'ornament-cap',
-          glow: 1
-        });
-
-        pts.push({
-          x: cx,
+        this.baubles.push({
+          x: Math.cos(phi) * r,
           y,
-          z: cz,
-          ch: i % 2 === 0 ? 'O' : '@',
-          color: col,
-          growAt,
-          kind: 'ornament',
-          phase,
-          glow: 1
-        });
-
-        pts.push({
-          x: cx * 1.015,
-          y: y + 0.01,
-          z: cz * 1.015,
-          ch: '.',
-          color: '#FFFFFF',
-          growAt,
-          kind: 'ornament-glint',
-          phase,
-          glow: 1
+          z: Math.sin(phi) * r,
+          color: ornPalette[i % ornPalette.length],
+          capColor: pal.starMain,
+          growAt: (1 - t) * 2.7 + 0.35,
+          phase: rng() * Math.PI * 2,
+          size: 7.5 + (i % 3) * 1.4
         });
       }
 
       // 6. Apex anchor (detailed 5-pointed ASCII star is rendered in renderFivePointStar)
 
-      // 7. 3D Gift boxes ("Regalitos") around the base
+      // 7. Detailed 3D Gift boxes ("Regalitos") with shaded faces & bows
       const gCount = Math.max(0, this.config.giftCount);
       for (let g = 0; g < gCount; g++) {
         const gPal = GIFT_PALETTES[g % GIFT_PALETTES.length];
         const ang = (g / Math.max(1, gCount)) * Math.PI * 2 + 0.35;
-        const dist = 0.38 + (g % 2) * 0.14;
+        const dist = 0.39 + (g % 2) * 0.14;
         const cx = Math.cos(ang) * dist;
         const cz = Math.sin(ang) * dist;
-        const size = 0.095 + (g % 3) * 0.018;
+        const size = 0.10 + (g % 3) * 0.018;
+        const height = size * 1.65;
         const baseBottom = -1.09;
 
-        const step = 0.028;
+        const step = 0.022;
+        const cosA = Math.cos(ang);
+        const sinA = Math.sin(ang);
         for (let lx = -size; lx <= size; lx += step) {
-          for (let ly = 0; ly <= size * 1.7; ly += step) {
+          for (let ly = 0; ly <= height; ly += step) {
             for (let lz = -size; lz <= size; lz += step) {
-              const onSurface =
-                Math.abs(Math.abs(lx) - size) < step ||
-                Math.abs(Math.abs(lz) - size) < step ||
-                ly > size * 1.7 - step;
-              if (!onSurface) continue;
+              const isTop = ly > height - step;
+              const isXFace = Math.abs(Math.abs(lx) - size) < step;
+              const isZFace = Math.abs(Math.abs(lz) - size) < step;
+              if (!isTop && !isXFace && !isZFace) continue;
 
               const isRibbon = Math.abs(lx) < 0.022 || Math.abs(lz) < 0.022;
-              const cosA = Math.cos(ang);
-              const sinA = Math.sin(ang);
               const wx = cx + lx * cosA - lz * sinA;
               const wz = cz + lx * sinA + lz * cosA;
+              const faceColor = isRibbon
+                ? gPal.ribbon
+                : (isTop ? gPal.top : (isXFace ? gPal.side : gPal.front));
               pts.push({
                 x: wx,
                 y: baseBottom + ly,
                 z: wz,
-                ch: isRibbon ? '+' : '#',
-                color: isRibbon ? gPal.ribbon : gPal.box,
+                ch: isRibbon ? '+' : (isTop ? '=' : '#'),
+                color: faceColor,
                 growAt: 0.25 + (g / Math.max(1, gCount)) * 0.4,
                 kind: 'gift',
                 glow: isRibbon ? 1 : 0
@@ -383,16 +384,26 @@
             }
           }
         }
-        pts.push({
-          x: cx,
-          y: baseBottom + size * 1.7 + 0.03,
-          z: cz,
-          ch: '*',
-          color: gPal.ribbon,
-          growAt: 0.55,
-          kind: 'gift',
-          glow: 1
-        });
+        // Ribbon bow loops on top of gift
+        const bowOffsets = [
+          [0, 0.03, 0, '@'],
+          [-0.035, 0.035, 0, '('],
+          [0.035, 0.035, 0, ')'],
+          [0, 0.035, -0.035, '*'],
+          [0, 0.035, 0.035, '*']
+        ];
+        for (const [bx, by, bz, bch] of bowOffsets) {
+          pts.push({
+            x: cx + bx * cosA - bz * sinA,
+            y: baseBottom + height + by,
+            z: cz + bx * sinA + bz * cosA,
+            ch: bch,
+            color: gPal.ribbon,
+            growAt: 0.55,
+            kind: 'gift',
+            glow: 1
+          });
+        }
       }
 
       // 8. Snowy perspective ground
@@ -530,8 +541,8 @@
     }
 
     drawOrbitName(ctx, item, isFront) {
-      const scale = 0.72 + item.depthNorm * 0.40;
-      const alpha = isFront ? 0.96 : 0.28 + item.depthNorm * 0.24;
+      const scale = 0.72 + item.depthNorm * 0.42;
+      const alpha = isFront ? 0.98 : 0.26 + item.depthNorm * 0.24;
       const fontSize = Math.round(25 * scale);
 
       ctx.save();
@@ -541,37 +552,66 @@
       ctx.textBaseline = 'middle';
 
       const textW = ctx.measureText(item.label).width;
-      const dotR = Math.round(5 * scale);
+      const orbR = Math.round(7.5 * scale);
       const padLeft = Math.round(16 * scale);
-      const padRight = Math.round(18 * scale);
+      const padRight = Math.round(20 * scale);
       const dotGap = Math.round(12 * scale);
-      const pillW = padLeft + dotR * 2 + dotGap + textW + padRight;
-      const pillH = Math.round(44 * scale);
+      const pillW = padLeft + orbR * 2 + dotGap + textW + padRight;
+      const pillH = Math.round(46 * scale);
       const left = item.x - pillW / 2;
       const top = item.y - pillH / 2;
 
-      ctx.fillStyle = isFront ? 'rgba(14, 12, 10, 0.84)' : 'rgba(14, 12, 10, 0.42)';
+      // Frosted dark tag with subtle glowing accent edge
+      ctx.fillStyle = isFront ? 'rgba(12, 10, 9, 0.86)' : 'rgba(12, 10, 9, 0.40)';
       roundRect(ctx, left, top, pillW, pillH, pillH / 2);
       ctx.fill();
 
       if (isFront) {
         ctx.strokeStyle = item.color;
-        ctx.lineWidth = 1.75;
-        ctx.stroke();
-      }
-
-      ctx.fillStyle = item.color;
-      if (isFront) {
+        ctx.lineWidth = 1.6;
         ctx.shadowColor = item.color;
         ctx.shadowBlur = 10;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
+      // Mini 3D-shaded bauble orb on the left of the name
+      const ox = left + padLeft + orbR;
+      const oy = item.y;
+      const orbGrad = ctx.createRadialGradient(
+        ox - orbR * 0.3,
+        oy - orbR * 0.3,
+        orbR * 0.1,
+        ox,
+        oy,
+        orbR
+      );
+      orbGrad.addColorStop(0, '#FFFFFF');
+      orbGrad.addColorStop(0.32, item.color);
+      orbGrad.addColorStop(1, '#140E0C');
+
+      ctx.fillStyle = orbGrad;
+      if (isFront) {
+        ctx.shadowColor = item.color;
+        ctx.shadowBlur = 8;
       }
       ctx.beginPath();
-      ctx.arc(left + padLeft + dotR, item.y, dotR, 0, Math.PI * 2);
+      ctx.arc(ox, oy, orbR, 0, Math.PI * 2);
       ctx.fill();
 
+      // Trailing sparkle in orbit wake
+      if (isFront && !this.config.reducedMotion) {
+        ctx.shadowBlur = 6;
+        ctx.fillStyle = item.color;
+        ctx.font = `700 ${Math.round(16 * scale)}px "Cascadia Mono", Consolas, monospace`;
+        ctx.fillText('*', left - Math.round(14 * scale), oy - Math.round(4 * scale));
+      }
+
+      // Crisp name / @handle text
       ctx.shadowBlur = 0;
+      ctx.font = `700 ${fontSize}px "Cascadia Mono", Consolas, monospace`;
       ctx.fillStyle = '#F3EDE4';
-      ctx.fillText(item.label, left + padLeft + dotR * 2 + dotGap, item.y + 1);
+      ctx.fillText(item.label, left + padLeft + orbR * 2 + dotGap, oy + 1);
       ctx.restore();
     }
 
@@ -640,6 +680,79 @@
         ctx.fillStyle = '#B5AA9B';
         ctx.fillText(subtitle, STORY_W / 2, subY, STORY_W - 140);
       }
+    }
+
+    renderBaubles(ctx, cosA, sinA, cosT, sinT, camZ, k1) {
+      const visible = [];
+      for (let i = 0; i < this.baubles.length; i++) {
+        const b = this.baubles[i];
+        if (this.elapsed < b.growAt) continue;
+
+        const rx = b.x * cosA - b.z * sinA;
+        const rz = b.x * sinA + b.z * cosA;
+        const ry = b.y * cosT - rz * sinT;
+        const tz = b.y * sinT + rz * cosT + camZ;
+        if (tz <= 0.2) continue;
+
+        const ooz = 1 / tz;
+        const xp = Math.floor(COLS / 2 + k1 * ooz * rx * 1.15);
+        const yp = Math.floor(ROWS / 2 - k1 * ooz * ry * 0.96);
+        if (xp < 0 || xp >= COLS || yp < 0 || yp >= ROWS) continue;
+
+        // Occlude baubles behind the dark inner cone
+        const idx = yp * COLS + xp;
+        if (ooz < this.zBuffer[idx] - 0.018) continue;
+
+        visible.push({
+          sx: COL_X[xp],
+          sy: ROW_Y[yp],
+          tz,
+          ooz,
+          b
+        });
+      }
+
+      visible.sort((a, b) => b.tz - a.tz);
+
+      ctx.save();
+      for (const item of visible) {
+        const r = item.b.size * (item.ooz * 2.8);
+        const sx = item.sx;
+        const sy = item.sy;
+        const twinkle = !this.config.reducedMotion && Math.sin(this.elapsed * 3.8 + item.b.phase) > 0.78;
+
+        // Golden hanger cap
+        ctx.fillStyle = item.b.capColor;
+        ctx.fillRect(sx - r * 0.26, sy - r - r * 0.28, r * 0.52, r * 0.32);
+
+        // 3D shaded sphere gradient (specular -> color -> deep rim)
+        const grad = ctx.createRadialGradient(
+          sx - r * 0.32,
+          sy - r * 0.32,
+          r * 0.08,
+          sx,
+          sy,
+          r
+        );
+        grad.addColorStop(0, twinkle ? '#FFFFFF' : '#FFF8E1');
+        grad.addColorStop(0.28, item.b.color);
+        grad.addColorStop(1, '#140E0C');
+
+        ctx.shadowColor = item.b.color;
+        ctx.shadowBlur = twinkle ? 14 : 7;
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp specular glint dot
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.beginPath();
+        ctx.arc(sx - r * 0.32, sy - r * 0.32, Math.max(1.2, r * 0.18), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
     }
 
     renderFivePointStar(ctx, cosT, sinT, camZ, k1, pal) {
@@ -774,9 +887,9 @@
           this.zBuffer[idx] = ooz;
           this.charBuffer[idx] = pt.ch;
           let color = pt.color;
-          if (pt.kind === 'ornament' && !this.config.reducedMotion) {
-            const pulse = Math.sin(this.elapsed * 4.2 + pt.phase);
-            if (pulse > 0.72) color = '#FFFFFF';
+          if (pt.kind === 'garland-bulb' && !this.config.reducedMotion) {
+            const pulse = Math.sin(this.elapsed * 4.5 + pt.phase);
+            if (pulse > 0.55) color = '#FFFFFF';
           }
           this.colorBuffer[idx] = color;
           this.glowBuffer[idx] = pt.glow;
@@ -819,6 +932,9 @@
         }
       }
       ctx.shadowBlur = 0;
+
+      // Render spherical 3D Christmas baubles ("bolitas") occluded by Z-buffer
+      this.renderBaubles(ctx, cosA, sinA, cosT, sinT, camZ, k1);
 
       // 5-pointed ASCII Christmas star at the apex
       this.renderFivePointStar(ctx, cosT, sinT, camZ, k1, pal);
